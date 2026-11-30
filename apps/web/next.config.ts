@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -54,6 +55,11 @@ class CompileHintsPlugin {
 }
 
 const nextConfig: NextConfig = {
+  // Lets src/lib/sentry-env.ts tag browser events with the Vercel environment, whether or not
+  // the project exposes system environment variables to the client.
+  env: {
+    NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.VERCEL_ENV || "",
+  },
   turbopack: {
     // Avoid picking up lockfiles outside this app when the repo is used as a workspace.
     root: currentDir,
@@ -101,4 +107,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps are generated and uploaded only when SENTRY_AUTH_TOKEN is set at build time.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  bundleSizeOptimizations: { excludeDebugStatements: true },
+});

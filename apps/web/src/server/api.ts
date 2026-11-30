@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import type { z } from "zod";
@@ -29,6 +30,7 @@ export function apiHandler<Context>(
       return await handler(request, context);
     } catch (err) {
       if (err instanceof ApiError) return errorResponse(err);
+      captureException(err);
       console.error("api_unhandled_error", {
         method: request.method,
         path: new URL(request.url).pathname,

@@ -15,6 +15,9 @@ export default function RootError({
 }) {
   useEffect(() => {
     console.error(error);
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
+      void import("@/lib/sentry-browser").then(({ captureException }) => captureException(error));
+    }
   }, [error]);
 
   return (
