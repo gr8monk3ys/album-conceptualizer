@@ -176,7 +176,7 @@ verify-audit:
 
 verify-optional:
 	mkdir -p reports
-	$(PY_OPT) pytest tests/test_export.py::TestMidiExport tests/test_export_integration.py tests/test_rag.py::TestEmbeddings -v --tb=short --junitxml=reports/optional.xml
+	$(PY_OPT) pytest tests/test_export.py::TestMidiExport tests/test_export_integration.py tests/test_export_voicing.py tests/test_rag.py::TestEmbeddings -v --tb=short --junitxml=reports/optional.xml
 
 verify-web:
 	cd apps/web && npm run lint && npm run typecheck && npm run depcruise

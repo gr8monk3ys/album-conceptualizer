@@ -29,11 +29,12 @@ const STARTER_KEYS = new Set(STARTER_PROGRESSIONS.map((p) => progressionKey(p.ch
 
 // Chord symbols the engine's exports understand (models/music_theory.py Chord.from_symbol):
 // a root A–G with an optional # or b; a quality (m, maj, dim, aug, sus2/sus4, add9, 5, m7b5 …);
-// optional extensions (6, 7, 9, 11, 13, with b/# alterations, add9, sus4); and an optional slash
+// optional extensions (6, 7, 9, 11, 13, with b/# alterations, bracketed as in C(b5) when the root
+// is natural, add9, sus4); and an optional slash
 // bass. ASCII only, as the engine reads it. Anything else would reach MIDI and MusicXML as a
 // wrong chord, so it is flagged where it's typed and never counts as written.
 const CHORD_SYMBOL =
-  /^[A-G][#b]?(?:m7b5|maj13|maj11|maj9|maj7|maj|dim7|dim|aug|min|m|sus2|sus4|sus|add9|add11|add13|5)?(?:(?:[b#]?(?:5|6|7|9|11|13))|add(?:9|11|13)|sus[24]?)*(?:\/[A-G][#b]?)?$/;
+  /^[A-G][#b]?(?:m7b5|maj13|maj11|maj9|maj7|maj|dim7|dim|aug|min|m|sus2|sus4|sus|add9|add11|add13|5)?(?:(?:[b#]?(?:5|6|7|9|11|13))|\([b#]?(?:5|6|7|9|11|13)\)|add(?:9|11|13)|sus[24]?)*(?:\/[A-G][#b]?)?$/;
 
 /** Whether one token is a chord symbol the exports can read, e.g. "Am7", "F#m7b5", "G/B". */
 export function isChordSymbol(token: string): boolean {

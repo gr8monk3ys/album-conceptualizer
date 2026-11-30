@@ -7,12 +7,38 @@ from album_conceptualizer.models.music_theory import (
     Chord,
     ChordQuality,
     Key,
+    NotationError,
     Scale,
     ScaleType,
+    note_offset,
 )
 
 
 router = APIRouter()
+
+# Names for Chord.semitones(); 9 is "6" except in a diminished seventh, where it is "bb7".
+_INTERVAL_NAMES = {
+    0: "1",
+    2: "2",
+    3: "b3",
+    4: "3",
+    5: "4",
+    6: "b5",
+    7: "5",
+    8: "#5",
+    9: "6",
+    10: "b7",
+    11: "7",
+    13: "b9",
+    14: "9",
+    15: "#9",
+    16: "b11",
+    17: "11",
+    18: "#11",
+    20: "b13",
+    21: "13",
+    22: "#13",
+}
 
 
 class ChordAnalysisRequest(BaseModel):
@@ -81,6 +107,18 @@ class ChordSuggestionResponse(BaseModel):
     context: str
 
 
+# Roman numerals by semitones above the tonic. A minor key counts from its own scale, so the
+# chord on its third degree is III, not bIII.
+_MAJOR_KEY_DEGREES = ["I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII"]
+_MINOR_KEY_DEGREES = ["I", "bII", "II", "III", "#III", "IV", "#IV", "V", "VI", "#VI", "VII", "#VII"]
+_NUMERAL_MARKS = {
+    ChordQuality.DIMINISHED: "°",
+    ChordQuality.DIMINISHED_7: "°",
+    ChordQuality.HALF_DIMINISHED: "ø",
+    ChordQuality.AUGMENTED: "+",
+}
+
+
 @router.post("/chord/analyze", response_model=ChordAnalysisResponse)
 async def analyze_chord(data: ChordAnalysisRequest) -> ChordAnalysisResponse:
     """
@@ -90,30 +128,18 @@ async def analyze_chord(data: ChordAnalysisRequest) -> ChordAnalysisResponse:
     """
     chord = Chord.from_symbol(data.symbol)
 
-    # Define intervals for each quality
-    interval_map = {
-        ChordQuality.MAJOR: ["1", "3", "5"],
-        ChordQuality.MINOR: ["1", "b3", "5"],
-        ChordQuality.DIMINISHED: ["1", "b3", "b5"],
-        ChordQuality.AUGMENTED: ["1", "3", "#5"],
-        ChordQuality.DOMINANT_7: ["1", "3", "5", "b7"],
-        ChordQuality.MAJOR_7: ["1", "3", "5", "7"],
-        ChordQuality.MINOR_7: ["1", "b3", "5", "b7"],
-        ChordQuality.HALF_DIMINISHED: ["1", "b3", "b5", "b7"],
-        ChordQuality.DIMINISHED_7: ["1", "b3", "b5", "bb7"],
-        ChordQuality.SUS2: ["1", "2", "5"],
-        ChordQuality.SUS4: ["1", "4", "5"],
-        ChordQuality.ADD9: ["1", "3", "5", "9"],
-        ChordQuality.POWER: ["1", "5"],
-    }
-
     return ChordAnalysisResponse(
         input=data.symbol,
         root=chord.root,
         quality=chord.quality.value,
         bass_note=chord.bass_note,
         normalized_symbol=chord.to_symbol(),
-        intervals=interval_map.get(chord.quality, ["1", "3", "5"]),
+        intervals=[
+            "bb7"
+            if chord.quality == ChordQuality.DIMINISHED_7 and tone == 9
+            else _INTERVAL_NAMES[tone]
+            for tone in chord.semitones()
+        ],
     )
 
 
@@ -189,31 +215,18 @@ async def analyze_progression(data: ProgressionAnalysisRequest) -> ProgressionAn
         analysis_parts.append(f"Key: {tonic} {mode}")
         analysis_parts.append(f"Diatonic chords: {', '.join(diatonic)}")
 
-        # Simple Roman numeral mapping (would need enhancement for full analysis)
-        chromatic = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-        try:
-            tonic_idx = chromatic.index(tonic)
-        except ValueError:
-            tonic_idx = 0
-
         for chord_symbol in data.chords:
-            chord = Chord.from_symbol(chord_symbol)
             try:
-                chord_idx = chromatic.index(chord.root)
-            except ValueError:
+                chord = Chord.from_symbol(chord_symbol)
+                interval = (note_offset(chord.root) - note_offset(tonic)) % 12
+            except NotationError:
                 roman_numerals.append("?")
                 continue
 
-            interval = (chord_idx - tonic_idx) % 12
-            degree_map = {0: "I", 2: "II", 4: "III", 5: "IV", 7: "V", 9: "VI", 11: "VII"}
-            numeral = degree_map.get(interval, "?")
-
-            if chord.quality == ChordQuality.MINOR:
+            numeral = (_MINOR_KEY_DEGREES if mode == "minor" else _MAJOR_KEY_DEGREES)[interval]
+            if 3 in chord.semitones():
                 numeral = numeral.lower()
-            elif chord.quality == ChordQuality.DIMINISHED:
-                numeral = numeral.lower() + "°"
-
-            roman_numerals.append(numeral)
+            roman_numerals.append(numeral + _NUMERAL_MARKS.get(chord.quality, ""))
     else:
         roman_numerals = ["?" for _ in data.chords]
         analysis_parts.append("No key specified - cannot determine Roman numerals")
