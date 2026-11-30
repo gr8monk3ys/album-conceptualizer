@@ -189,3 +189,28 @@ describe("scrubber limits", () => {
     expect(scrubbed.extra).toBeUndefined();
   });
 });
+
+describe("malformed escapes and truncation", () => {
+  it("still finds an encoded secret next to a malformed escape", () => {
+    expect(scrubString("next=%2Freset%3Ftoken%3DS3CR3T%E0")).not.toContain("S3CR3T");
+    expect(scrubString("/login?next=%2Freset%3Ftoken%3DS3CR3T%E0&tab=1")).toBe("/login?next=[Filtered]&tab=1");
+  });
+
+  it("does not leak when the 8 KB cut lands inside an escape", () => {
+    const pair = "next=%2Freset%3Ftoken%3DS3CR3T";
+    for (let shift = 0; shift < pair.length; shift++) {
+      const long = "x".repeat(8192 - shift) + "&" + pair + "&" + "y".repeat(100);
+      const scrubbed = scrubString(long);
+      expect(scrubbed).not.toContain("S3CR3T");
+      expect(scrubbed).not.toMatch(/%[0-9a-f]?…\[truncated\]$/i);
+    }
+  });
+});
+
+describe("truncation", () => {
+  it("cuts the scrubbed string before an escape it would split", () => {
+    expect(scrubString("x".repeat(8191) + "%2Fabc")).toBe("x".repeat(8191) + "…[truncated]");
+    expect(scrubString("x".repeat(8190) + "%2Fabc")).toBe("x".repeat(8190) + "…[truncated]");
+    expect(scrubString("x".repeat(8189) + "%2Fabc")).toBe("x".repeat(8189) + "%2F…[truncated]");
+  });
+});
