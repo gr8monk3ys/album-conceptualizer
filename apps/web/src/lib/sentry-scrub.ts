@@ -19,32 +19,54 @@ const isSecretKey = (key: string) =>
   SECRET_KEY.test(key) || (CODE_KEY.test(key) && !STATUS_CODE_KEY.test(key));
 const isSecretParam = (key: string) => isSecretKey(key) || QUERY_ONLY_SECRET_KEY.test(key);
 
-function decode(key: string): string {
+function decode(value: string): string {
   try {
-    return decodeURIComponent(key);
+    return decodeURIComponent(value);
   } catch {
-    return key;
+    // A malformed escape (a lone %E0) makes the whole decode throw: decode the valid escapes one by
+    // one and leave the rest, so a secret encoded next to a bad escape is still seen.
+    return value.replace(/%[0-9a-f]{2}/gi, (escape) => {
+      try {
+        return decodeURIComponent(escape);
+      } catch {
+        return escape;
+      }
+    });
   }
 }
 
-// Bounds the work on any one string: nested values are followed this deep (deeper ones that could
-// hold a pair are masked), and longer strings are cut first.
+// Nested values are followed this deep (deeper ones that could hold a pair are masked), and the
+// scrubbed result is cut to this length.
 const MAX_DEPTH = 3;
 const MAX_LENGTH = 8192;
 
 /** Any string (URL, transaction name, message, tag) with secret path segments and query values replaced. */
 export function scrubString(value: string, depth = 0): string {
-  let out = value.length > MAX_LENGTH ? `${value.slice(0, MAX_LENGTH)}…[truncated]` : value;
+  let out = value;
   for (const [pattern, placeholder] of SECRET_PATHS) out = out.replace(pattern, placeholder);
-  return out.replace(QUERY_PAIR, (pair: string, lead: string, key: string, raw: string) => {
-    if (isSecretParam(decode(key))) return `${lead}${key}=[Filtered]`;
-    if (depth >= MAX_DEPTH) return /[=?%]/.test(raw) ? `${lead}${key}=[Filtered]` : pair;
-    const nested = scrubString(raw, depth + 1);
-    // A value may also be an encoded URL with its own secrets (next=%2Freset%3Ftoken%3DS).
-    const decoded = decode(nested);
-    if (decoded !== nested && scrubString(decoded, depth + 1) !== decoded) return `${lead}${key}=[Filtered]`;
-    return `${lead}${key}=${nested}`;
+  out = out.replace(QUERY_PAIR, (pair: string, lead: string, key: string, raw: string) => {
+    const masked = `${lead}${key}=[Filtered]`;
+    try {
+      if (isSecretParam(decode(key))) return masked;
+      if (depth >= MAX_DEPTH) return /[=?%]/.test(raw) ? masked : pair;
+      const nested = scrubString(raw, depth + 1);
+      // A value may also be an encoded URL with its own secrets (next=%2Freset%3Ftoken%3DS).
+      const decoded = decode(nested);
+      if (decoded !== nested && scrubString(decoded, depth + 1) !== decoded) return masked;
+      return `${lead}${key}=${nested}`;
+    } catch {
+      return masked;
+    }
   });
+  return depth === 0 ? truncate(out) : out;
+}
+
+/** Cut after scrubbing, and never inside a %XX escape. */
+function truncate(value: string): string {
+  if (value.length <= MAX_LENGTH) return value;
+  const escapeAt = value.lastIndexOf("%", MAX_LENGTH - 1);
+  const cut = escapeAt >= MAX_LENGTH - 2 ? escapeAt : MAX_LENGTH;
+  return `${value.slice(0, cut)}…[truncated]`;
 }
 
 /** Sentry sends request.query_string as a string, an object, or an array of [key, value] pairs. */
