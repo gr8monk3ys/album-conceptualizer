@@ -142,3 +142,50 @@ describe("nested query pairs", () => {
     expect(scrubString("/login?next=%2Fdecks%3Ftab%3D1")).toBe("/login?next=%2Fdecks%3Ftab%3D1");
   });
 });
+
+describe("secret query values", () => {
+  it("are masked whole, = and ? included", () => {
+    expect(scrubString("token=ab=cd")).toBe("token=[Filtered]");
+    expect(scrubString("token=ab?x=1")).toBe("token=[Filtered]");
+    expect(scrubString("code=a=b&next=ok")).toBe("code=[Filtered]&next=ok");
+    expect(scrubString("/cb?code=a=b&next=ok#top")).toBe("/cb?code=[Filtered]&next=ok#top");
+  });
+});
+
+describe("scrubber limits", () => {
+  it("handles a 10,000-deep chain of pairs without throwing or leaking", () => {
+    for (const deep of ["a=".repeat(10_000) + "token=S3CR3T", "a=".repeat(3_000) + "token=S3CR3T"]) {
+      expect(() => scrubString(deep)).not.toThrow();
+      expect(scrubString(deep)).not.toContain("S3CR3T");
+    }
+  });
+
+  it("checks a value with a plain nested pair for an encoded secret too", () => {
+    expect(scrubString("next=/x?a=1%26token%3DS3CR3T")).not.toContain("S3CR3T");
+  });
+
+  it("sends a fully redacted minimal event when scrubbing throws", () => {
+    const event = fromPartial<Event>({
+      message: "failed for S3CR3T",
+      environment: "production",
+      release: "1.0.0",
+      platform: "javascript",
+      exception: { values: [{ type: "TypeError", value: "S3CR3T" }] },
+    });
+    Object.defineProperty(event, "extra", {
+      enumerable: true,
+      get() {
+        throw new Error("unreadable");
+      },
+    });
+    const scrubbed = scrubEvent(event);
+    expect(JSON.stringify(scrubbed)).not.toContain("S3CR3T");
+    expect(scrubbed).toMatchObject({
+      environment: "production",
+      release: "1.0.0",
+      platform: "javascript",
+      exception: { values: [{ type: "TypeError", value: "[Filtered]" }] },
+    });
+    expect(scrubbed.extra).toBeUndefined();
+  });
+});
