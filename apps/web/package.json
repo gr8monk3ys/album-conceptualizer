@@ -30,6 +30,7 @@
     "@prisma/adapter-neon": "^7.4.0",
     "@prisma/adapter-pg": "^7.4.0",
     "@prisma/client": "^7.4.0",
+    "@sentry/nextjs": "^11.20.0",
     "@tonejs/midi": "^2.0.28",
     "@upstash/ratelimit": "^2.0.6",
     "@upstash/redis": "^1.35.3",
