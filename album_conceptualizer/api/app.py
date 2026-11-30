@@ -39,6 +39,7 @@ from album_conceptualizer.identity_state import (
     SQLiteIdentityStateStore,
 )
 from album_conceptualizer.logging import configure_logging
+from album_conceptualizer.models.music_theory import NotationError
 from album_conceptualizer.storage import (
     FileAlbumStore,
     FileBibleStore,
@@ -259,6 +260,10 @@ def create_app(
     @app.get("/live", include_in_schema=False)
     async def live_root():
         return await v1_liveness_check()
+
+    @app.exception_handler(NotationError)
+    async def notation_error_handler(request: Request, exc: NotationError):
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     # Global exception handler
     @app.exception_handler(Exception)

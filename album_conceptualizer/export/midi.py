@@ -6,59 +6,18 @@ from pathlib import Path
 import pretty_midi
 
 from album_conceptualizer.models.album import Section, Song
-from album_conceptualizer.models.music_theory import Chord, ChordProgression, ChordQuality
-
-
-# Note name to MIDI number mapping (octave 4)
-NOTE_TO_MIDI = {
-    "C": 60,
-    "C#": 61,
-    "Db": 61,
-    "D": 62,
-    "D#": 63,
-    "Eb": 63,
-    "E": 64,
-    "F": 65,
-    "F#": 66,
-    "Gb": 66,
-    "G": 67,
-    "G#": 68,
-    "Ab": 68,
-    "A": 69,
-    "A#": 70,
-    "Bb": 70,
-    "B": 71,
-}
-
-# Chord quality to intervals mapping
-CHORD_INTERVALS = {
-    ChordQuality.MAJOR: [0, 4, 7],
-    ChordQuality.MINOR: [0, 3, 7],
-    ChordQuality.DIMINISHED: [0, 3, 6],
-    ChordQuality.AUGMENTED: [0, 4, 8],
-    ChordQuality.DOMINANT_7: [0, 4, 7, 10],
-    ChordQuality.MAJOR_7: [0, 4, 7, 11],
-    ChordQuality.MINOR_7: [0, 3, 7, 10],
-    ChordQuality.HALF_DIMINISHED: [0, 3, 6, 10],
-    ChordQuality.DIMINISHED_7: [0, 3, 6, 9],
-    ChordQuality.SUS2: [0, 2, 7],
-    ChordQuality.SUS4: [0, 5, 7],
-    ChordQuality.ADD9: [0, 4, 7, 14],
-    ChordQuality.POWER: [0, 7],
-}
+from album_conceptualizer.models.music_theory import Chord, ChordProgression, note_offset
 
 
 def note_to_midi(note: str, octave: int = 4) -> int:
     """Convert a note name to MIDI number."""
-    base = NOTE_TO_MIDI.get(note, NOTE_TO_MIDI.get(note[0], 60))
-    return base + (octave - 4) * 12
+    return 12 * (octave + 1) + note_offset(note)
 
 
 def chord_to_midi_notes(chord: Chord, octave: int = 4) -> list[int]:
     """Convert a Chord to MIDI note numbers."""
     root_midi = note_to_midi(chord.root, octave)
-    intervals = CHORD_INTERVALS.get(chord.quality, [0, 4, 7])
-    notes = [root_midi + interval for interval in intervals]
+    notes = [root_midi + interval for interval in chord.semitones()]
 
     # Handle bass note for slash chords
     if chord.bass_note:

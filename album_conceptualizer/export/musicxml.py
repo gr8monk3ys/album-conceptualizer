@@ -7,6 +7,24 @@ from album_conceptualizer.models.album import Song
 from album_conceptualizer.models.music_theory import Chord, ChordProgression, ChordQuality
 
 
+# MusicXML has no kind for add9, so it is a major triad whose text says "add9".
+_MUSICXML_KINDS = {
+    ChordQuality.MAJOR: "major",
+    ChordQuality.MINOR: "minor",
+    ChordQuality.DIMINISHED: "diminished",
+    ChordQuality.AUGMENTED: "augmented",
+    ChordQuality.DOMINANT_7: "dominant-seventh",
+    ChordQuality.MAJOR_7: "major-seventh",
+    ChordQuality.MINOR_7: "minor-seventh",
+    ChordQuality.HALF_DIMINISHED: "half-diminished-seventh",
+    ChordQuality.DIMINISHED_7: "diminished-seventh",
+    ChordQuality.SUS2: "suspended-second",
+    ChordQuality.SUS4: "suspended-fourth",
+    ChordQuality.ADD9: "major",
+    ChordQuality.POWER: "power",
+}
+
+
 class MusicXMLExporter:
     """
     Export songs to MusicXML format using music21.
@@ -37,30 +55,11 @@ class MusicXMLExporter:
         pitches = []
         root = chord.root
 
-        # Map chord quality to intervals
-        quality_intervals = {
-            ChordQuality.MAJOR: [0, 4, 7],
-            ChordQuality.MINOR: [0, 3, 7],
-            ChordQuality.DIMINISHED: [0, 3, 6],
-            ChordQuality.AUGMENTED: [0, 4, 8],
-            ChordQuality.DOMINANT_7: [0, 4, 7, 10],
-            ChordQuality.MAJOR_7: [0, 4, 7, 11],
-            ChordQuality.MINOR_7: [0, 3, 7, 10],
-            ChordQuality.HALF_DIMINISHED: [0, 3, 6, 10],
-            ChordQuality.DIMINISHED_7: [0, 3, 6, 9],
-            ChordQuality.SUS2: [0, 2, 7],
-            ChordQuality.SUS4: [0, 5, 7],
-            ChordQuality.ADD9: [0, 4, 7, 14],
-            ChordQuality.POWER: [0, 7],
-        }
-
-        intervals = quality_intervals.get(chord.quality, [0, 4, 7])
-
         # Create root pitch
         root_pitch = m21.pitch.Pitch(root + "4")
 
         # Build chord pitches
-        for interval in intervals:
+        for interval in chord.semitones():
             p = m21.pitch.Pitch()
             p.midi = root_pitch.midi + interval
             pitches.append(p)
@@ -71,6 +70,20 @@ class MusicXMLExporter:
             pitches.insert(0, bass_pitch)
 
         return m21.chord.Chord(pitches)
+
+    def chord_symbol_to_music21(self, chord: Chord) -> Any:
+        """The chord's symbol as a music21 annotation.
+
+        music21 cannot parse 'Bb' or 'maj9' figures, so the root, bass and nearest MusicXML
+        kind are given outright and the written suffix rides along as the kind's text.
+        """
+        symbol = self.music21.harmony.ChordSymbol(
+            root=chord.root.replace("b", "-"),
+            bass=chord.bass_note.replace("b", "-") if chord.bass_note else None,
+            kind=_MUSICXML_KINDS[chord.quality],
+        )
+        symbol.chordKindStr = chord.suffix()
+        return symbol
 
     def export_progression(
         self,
@@ -113,7 +126,7 @@ class MusicXMLExporter:
             m21_chord.duration = m21.duration.Duration(beats_per_chord)
 
             # Add chord symbol
-            cs = m21.harmony.ChordSymbol(chord.to_symbol())
+            cs = self.chord_symbol_to_music21(chord)
             part.append(cs)
             part.append(m21_chord)
 
@@ -186,7 +199,7 @@ class MusicXMLExporter:
                     m21_chord.duration = m21.duration.Duration(4.0)
 
                     # Add chord symbol annotation
-                    cs = m21.harmony.ChordSymbol(chord_symbol)
+                    cs = self.chord_symbol_to_music21(chord)
                     part.append(cs)
                     part.append(m21_chord)
 
@@ -238,7 +251,7 @@ class MusicXMLExporter:
             m21_chord = self.chord_to_music21(chord)
             m21_chord.duration = m21.duration.Duration(beats_per_chord)
 
-            cs = m21.harmony.ChordSymbol(symbol)
+            cs = self.chord_symbol_to_music21(chord)
             part.append(cs)
             part.append(m21_chord)
 

@@ -11,12 +11,12 @@ import {
 } from "@/lib/chords";
 
 describe("chord symbols", () => {
-  it.each(["C", "Am", "F#m7b5", "Bbmaj7", "G/B", "Dsus4", "E7#9", "Cadd9", "A5", "Gm6", "C7sus4", "Ebdim7", "Faug"])(
+  it.each(["C", "Am", "F#m7b5", "Bbmaj7", "G/B", "Dsus4", "E7#9", "Cadd9", "A5", "Gm6", "C7sus4", "Ebdim7", "Faug", "C(b5)", "G7(b9)"])(
     "reads %s",
     (token) => expect(isChordSymbol(token)).toBe(true),
   );
 
-  it.each(["banana", "Xq7", "H##", "c", "Am7x", "C/", "", "C#/H"])("rejects %s", (token) =>
+  it.each(["banana", "Xq7", "H##", "c", "Am7x", "C/", "", "C#/H", "C()", "C(b)"])("rejects %s", (token) =>
     expect(isChordSymbol(token)).toBe(false),
   );
 

@@ -1,9 +1,10 @@
 """Music theory data models."""
 
+import re
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ChordQuality(StrEnum):
@@ -41,6 +42,61 @@ class ScaleType(StrEnum):
     BLUES = "blues"
 
 
+class NotationError(ValueError):
+    """Something written in note or chord notation that cannot be read."""
+
+
+class InvalidNoteName(NotationError):
+    """Not a note name."""
+
+    def __init__(self, note: str) -> None:
+        super().__init__(
+            f"Unreadable note name {note!r}: write a letter A-G with optional sharps or flats, "
+            "e.g. 'C', 'F#', 'Bb'."
+        )
+
+
+class InvalidChordSymbol(NotationError):
+    """A chord symbol the parser cannot read."""
+
+    def __init__(self, symbol: str) -> None:
+        super().__init__(
+            f"Unreadable chord symbol {symbol!r}: write a root A-G with an optional # or b, "
+            "then a quality and extensions, e.g. 'Am7', 'F#m7b5', 'Cmaj9', 'G/B'."
+        )
+
+
+# The same grammar apps/web/src/lib/chords.ts accepts; keep the two in step.
+_CHORD_SYMBOL = re.compile(
+    r"(?P<root>[A-G][#b]?)"
+    r"(?P<quality>m7b5|maj13|maj11|maj9|maj7|maj|dim7|dim|aug|min|m|sus2|sus4|sus"
+    r"|add9|add11|add13|5)?"
+    r"(?P<tail>(?:[b#]?(?:5|6|7|9|11|13)|\([b#]?(?:5|6|7|9|11|13)\)|add(?:9|11|13)|sus[24]?)*)"
+    r"(?:/(?P<bass>[A-G][#b]?))?"
+)
+_EXTENSION = re.compile(r"[b#]?(?:5|6|7|9|11|13)|add(?:9|11|13)|sus[24]?")
+_UPPER_EXTENSIONS = (["9"], ["11"], ["13"])
+
+_LETTERS = "CDEFGAB"
+_NATURAL_OFFSETS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_NOTE_NAME = re.compile(r"[A-G](?:#*|b*)")
+
+
+def note_offset(note: str) -> int:
+    """Semitones above C, not wrapped to the octave: 'Cb' is -1 and 'B#' is 12."""
+    if not _NOTE_NAME.fullmatch(note):
+        raise InvalidNoteName(note)
+    return _NATURAL_OFFSETS[note[0]] + note.count("#") - note.count("b")
+
+
+def _spell(root: str, letter_steps: int, semitones: int) -> str:
+    """The note `semitones` above `root`, written on the letter `letter_steps` above its letter."""
+    target = note_offset(root) + semitones
+    letter = _LETTERS[(_LETTERS.index(root[0]) + letter_steps) % 7]
+    alter = (target - _NATURAL_OFFSETS[letter] + 6) % 12 - 6
+    return letter + ("#" * alter if alter > 0 else "b" * -alter)
+
+
 class Chord(BaseModel):
     """A musical chord."""
 
@@ -57,8 +113,43 @@ class Chord(BaseModel):
         default=None, description="Harmonic function (tonic, subdominant, dominant)"
     )
 
-    def to_symbol(self) -> str:
-        """Convert to chord symbol (e.g., 'Cmaj7', 'Am', 'G/B')."""
+    @field_validator("extensions")
+    @classmethod
+    def _extensions_in_grammar(cls, extensions: list[str]) -> list[str]:
+        for extension in extensions:
+            if not _EXTENSION.fullmatch(extension):
+                raise ValueError(
+                    f"Unknown chord extension {extension!r}: "
+                    "use e.g. '6', '9', 'b5', '#11', 'add9', 'sus4'."
+                )
+        return extensions
+
+    def semitones(self) -> list[int]:
+        """Semitones above the root of every chord tone, extensions included."""
+        tones = set(_QUALITY_SEMITONES[self.quality])
+        for extension in self.extensions:
+            if extension.startswith("sus"):
+                tones -= {3, 4}
+                tones.add(2 if extension == "sus2" else 5)
+                continue
+            degree = extension.removeprefix("add").lstrip("b#")
+            if degree == "7":
+                # in a chord symbol a plain 7 is already the minor seventh
+                tone = 11 if extension.startswith("#") else 10
+            else:
+                tone = _DEGREE_SEMITONES[degree] + extension.count("#") - extension.count("b")
+            if degree == "5":
+                tones -= {6, 7, 8}
+            tones.add(tone)
+
+        # "C13" and "Cm11" are stacked thirds: the 9th comes with them unless one is written.
+        degrees = {extension.lstrip("b#") for extension in self.extensions}
+        if self.quality in _SEVENTHS and {"11", "13"} & set(self.extensions) and "9" not in degrees:
+            tones.add(14)
+        return sorted(tones)
+
+    def suffix(self) -> str:
+        """The symbol without its root and bass: 'maj9' for Cmaj9, '' for C."""
         quality_symbols = {
             ChordQuality.MAJOR: "",
             ChordQuality.MINOR: "m",
@@ -75,63 +166,101 @@ class Chord(BaseModel):
             ChordQuality.POWER: "5",
         }
 
-        symbol = f"{self.root}{quality_symbols[self.quality]}"
-        if self.extensions:
-            symbol += "".join(self.extensions)
+        quality = quality_symbols[self.quality]
+        extensions = list(self.extensions)
+        # A seventh chord with a 9/11/13 on top is written "maj9", "9", "m11", not "maj79".
+        if self.quality in _SEVENTHS and extensions[:1] in _UPPER_EXTENSIONS:
+            quality = quality[:-1] + extensions.pop(0)
+
+        # "Cb5" would read back as a Cb power chord, so a major triad spells its quality here.
+        if not quality and extensions and extensions[0][0] in "b#":
+            quality = "maj"
+
+        return quality + "".join(extensions)
+
+    def to_symbol(self) -> str:
+        """Convert to chord symbol (e.g., 'Cmaj7', 'Am', 'G/B')."""
+        symbol = f"{self.root}{self.suffix()}"
         if self.bass_note:
             symbol += f"/{self.bass_note}"
         return symbol
 
     @classmethod
     def from_symbol(cls, symbol: str) -> "Chord":
-        """Parse a chord symbol into a Chord object."""
-        # Basic parsing - can be extended
-        symbol = symbol.strip()
+        """Parse a chord symbol into a Chord object.
 
-        # Handle slash chords
-        bass_note = None
-        if "/" in symbol:
-            parts = symbol.split("/")
-            symbol = parts[0]
-            bass_note = parts[1]
+        Raises:
+            InvalidChordSymbol: the symbol is not a chord this grammar can read.
+        """
+        text = symbol.strip()
+        match = _CHORD_SYMBOL.fullmatch(text[:1].upper() + text[1:])
+        if match is None:
+            raise InvalidChordSymbol(symbol)
 
-        # Extract root note
-        root = symbol[0].upper()
-        idx = 1
-        if len(symbol) > 1 and symbol[1] in "#b":
-            root += symbol[1]
-            idx = 2
+        quality, extensions = _QUALITY_TOKENS[match["quality"] or ""]
+        extensions = [*extensions, *_EXTENSION.findall(match["tail"])]
 
-        remainder = symbol[idx:]
+        # "Cmajadd9" and "Cmajsus4" are the plain "Cadd9" and "Csus4".
+        if quality is ChordQuality.MAJOR and extensions[:1] and extensions[0] in _QUALITY_TOKENS:
+            quality, carried = _QUALITY_TOKENS[extensions[0]]
+            extensions = [*carried, *extensions[1:]]
 
-        # Determine quality
-        quality = ChordQuality.MAJOR
-        if remainder.startswith("m7b5"):
-            quality = ChordQuality.HALF_DIMINISHED
-        elif remainder.startswith("maj7"):
-            quality = ChordQuality.MAJOR_7
-        elif remainder.startswith("dim7"):
-            quality = ChordQuality.DIMINISHED_7
-        elif remainder.startswith("dim"):
-            quality = ChordQuality.DIMINISHED
-        elif remainder.startswith("aug"):
-            quality = ChordQuality.AUGMENTED
-        elif remainder.startswith("m7"):
-            quality = ChordQuality.MINOR_7
-        elif remainder.startswith("m"):
-            quality = ChordQuality.MINOR
-        elif remainder.startswith("7"):
-            quality = ChordQuality.DOMINANT_7
-        elif remainder.startswith("sus2"):
-            quality = ChordQuality.SUS2
-        elif remainder.startswith("sus4"):
-            quality = ChordQuality.SUS4
-        elif remainder.startswith("add9"):
-            quality = ChordQuality.ADD9
-        elif remainder == "5":
-            quality = ChordQuality.POWER
+        # "C7", "C9", "Am11": a bare 7/9/11/13 on a triad implies the minor seventh.
+        if quality in _IMPLIED_SEVENTH and extensions[:1] in (["7"], *_UPPER_EXTENSIONS):
+            quality = _IMPLIED_SEVENTH[quality]
+            if extensions[0] == "7":
+                extensions = extensions[1:]
 
-        return cls(root=root, quality=quality, bass_note=bass_note)
+        return cls(
+            root=match["root"], quality=quality, bass_note=match["bass"], extensions=extensions
+        )
+
+
+_IMPLIED_SEVENTH = {
+    ChordQuality.MAJOR: ChordQuality.DOMINANT_7,
+    ChordQuality.MINOR: ChordQuality.MINOR_7,
+}
+_SEVENTHS = (ChordQuality.DOMINANT_7, ChordQuality.MAJOR_7, ChordQuality.MINOR_7)
+
+_QUALITY_SEMITONES = {
+    ChordQuality.MAJOR: [0, 4, 7],
+    ChordQuality.MINOR: [0, 3, 7],
+    ChordQuality.DIMINISHED: [0, 3, 6],
+    ChordQuality.AUGMENTED: [0, 4, 8],
+    ChordQuality.DOMINANT_7: [0, 4, 7, 10],
+    ChordQuality.MAJOR_7: [0, 4, 7, 11],
+    ChordQuality.MINOR_7: [0, 3, 7, 10],
+    ChordQuality.HALF_DIMINISHED: [0, 3, 6, 10],
+    ChordQuality.DIMINISHED_7: [0, 3, 6, 9],
+    ChordQuality.SUS2: [0, 2, 7],
+    ChordQuality.SUS4: [0, 5, 7],
+    ChordQuality.ADD9: [0, 4, 7, 14],
+    ChordQuality.POWER: [0, 7],
+}
+_DEGREE_SEMITONES = {"5": 7, "6": 9, "9": 14, "11": 17, "13": 21}
+
+# quality token -> (quality, extensions the token carries)
+_QUALITY_TOKENS: dict[str, tuple[ChordQuality, list[str]]] = {
+    "": (ChordQuality.MAJOR, []),
+    "maj": (ChordQuality.MAJOR, []),
+    "m": (ChordQuality.MINOR, []),
+    "min": (ChordQuality.MINOR, []),
+    "dim": (ChordQuality.DIMINISHED, []),
+    "dim7": (ChordQuality.DIMINISHED_7, []),
+    "aug": (ChordQuality.AUGMENTED, []),
+    "maj7": (ChordQuality.MAJOR_7, []),
+    "maj9": (ChordQuality.MAJOR_7, ["9"]),
+    "maj11": (ChordQuality.MAJOR_7, ["11"]),
+    "maj13": (ChordQuality.MAJOR_7, ["13"]),
+    "m7b5": (ChordQuality.HALF_DIMINISHED, []),
+    "sus": (ChordQuality.SUS4, []),
+    "sus2": (ChordQuality.SUS2, []),
+    "sus4": (ChordQuality.SUS4, []),
+    "add9": (ChordQuality.ADD9, []),
+    "add11": (ChordQuality.MAJOR, ["add11"]),
+    "add13": (ChordQuality.MAJOR, ["add13"]),
+    "5": (ChordQuality.POWER, []),
+}
 
 
 class Scale(BaseModel):
@@ -142,24 +271,6 @@ class Scale(BaseModel):
 
     def get_notes(self) -> list[str]:
         """Get the notes in the scale."""
-        chromatic = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-
-        # Convert flats to sharps for calculation
-        root_normalized = self.root.replace("b", "#")
-        if root_normalized.endswith("##"):
-            # Handle double sharps by moving up
-            idx = chromatic.index(root_normalized[0])
-            root_normalized = chromatic[(idx + 2) % 12]
-        elif len(root_normalized) > 1 and root_normalized not in chromatic:
-            # Handle enharmonics
-            enharmonics = {"Db": "C#", "Eb": "D#", "Gb": "F#", "Ab": "G#", "Bb": "A#"}
-            root_normalized = enharmonics.get(self.root, self.root)
-
-        try:
-            root_idx = chromatic.index(root_normalized)
-        except ValueError:
-            root_idx = chromatic.index(self.root[0])
-
         intervals = {
             ScaleType.MAJOR: [0, 2, 4, 5, 7, 9, 11],
             ScaleType.NATURAL_MINOR: [0, 2, 3, 5, 7, 8, 10],
@@ -175,8 +286,17 @@ class Scale(BaseModel):
             ScaleType.BLUES: [0, 3, 5, 6, 7, 10],
         }
 
-        scale_intervals = intervals[self.scale_type]
-        return [chromatic[(root_idx + i) % 12] for i in scale_intervals]
+        # Which letter each degree sits on; seven-note scales use every letter once.
+        letter_steps = {
+            ScaleType.PENTATONIC_MAJOR: [0, 1, 2, 4, 5],
+            ScaleType.PENTATONIC_MINOR: [0, 2, 3, 4, 6],
+            ScaleType.BLUES: [0, 2, 3, 4, 4, 6],
+        }.get(self.scale_type, list(range(7)))
+
+        return [
+            _spell(self.root, step, semitones)
+            for step, semitones in zip(letter_steps, intervals[self.scale_type], strict=True)
+        ]
 
 
 class Key(BaseModel):
@@ -212,23 +332,9 @@ class Key(BaseModel):
 
     def relative_key(self) -> "Key":
         """Get the relative major or minor key."""
-        chromatic = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-
-        try:
-            tonic_idx = chromatic.index(self.tonic)
-        except ValueError:
-            # Handle flats
-            enharmonics = {"Db": "C#", "Eb": "D#", "Gb": "F#", "Ab": "G#", "Bb": "A#"}
-            tonic_idx = chromatic.index(enharmonics.get(self.tonic, self.tonic[0]))
-
         if self.mode == "major":
-            # Relative minor is 3 semitones down
-            new_idx = (tonic_idx - 3) % 12
-            return Key(tonic=chromatic[new_idx], mode="minor")
-        else:
-            # Relative major is 3 semitones up
-            new_idx = (tonic_idx + 3) % 12
-            return Key(tonic=chromatic[new_idx], mode="major")
+            return Key(tonic=_spell(self.tonic, 5, 9), mode="minor")
+        return Key(tonic=_spell(self.tonic, 2, 3), mode="major")
 
 
 class TimeSignature(BaseModel):

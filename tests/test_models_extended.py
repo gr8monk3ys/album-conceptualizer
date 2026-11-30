@@ -33,11 +33,11 @@ class TestChordToSymbolExtensions:
 
     def test_chord_to_symbol_multiple_extensions(self):
         chord = Chord(root="F", quality=ChordQuality.MAJOR_7, extensions=["9", "#11"])
-        assert chord.to_symbol() == "Fmaj79#11"
+        assert chord.to_symbol() == "Fmaj9#11"
 
     def test_chord_to_symbol_extension_with_bass(self):
         chord = Chord(root="G", quality=ChordQuality.DOMINANT_7, extensions=["9"], bass_note="B")
-        assert chord.to_symbol() == "G79/B"
+        assert chord.to_symbol() == "G9/B"
 
 
 # ---------------------------------------------------------------------------
@@ -100,34 +100,6 @@ class TestChordFromSymbolEdgeCases:
 
 
 class TestScaleGetNotesSpecialRoots:
-    def test_scale_double_flat_root(self):
-        """Covers lines 151-152: double-sharp handling after b→# substitution.
-
-        'Cbb'.replace('b','#') = 'C##', which ends with '##'.
-        """
-        scale = Scale(root="Cbb", scale_type=ScaleType.MAJOR)
-        notes = scale.get_notes()
-        # C## ≡ D, so the major scale starting on D
-        assert notes[0] in ("D", "C##")  # normalised to D
-        assert len(notes) == 7
-
-    def test_scale_flat_root_uses_enharmonic(self):
-        """Covers lines 155-156: flat root mapped via enharmonics dict.
-
-        'Eb'.replace('b','#') = 'E#' (not in chromatic) → elif → enharmonics['Eb'] = 'D#'.
-        """
-        scale = Scale(root="Eb", scale_type=ScaleType.MAJOR)
-        notes = scale.get_notes()
-        assert len(notes) == 7
-
-    def test_scale_sharp_root_not_in_chromatic_triggers_value_error_path(self):
-        """Covers lines 155-156 and 160-161: 'E#' is not in enharmonics dict,
-        so chromatic.index('E#') raises ValueError → fallback to index(root[0]).
-        """
-        scale = Scale(root="E#", scale_type=ScaleType.MAJOR)
-        notes = scale.get_notes()
-        assert len(notes) == 7
-
     def test_scale_dorian_mode(self):
         scale = Scale(root="D", scale_type=ScaleType.DORIAN)
         notes = scale.get_notes()
