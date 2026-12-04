@@ -123,3 +123,4 @@ output/
 .vercel
 apps/web/.lighthouseci/
 reports/
+CLAUDE.local.md
