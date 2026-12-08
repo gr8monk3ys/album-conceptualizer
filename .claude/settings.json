@@ -26,7 +26,8 @@
       "Read(*.p12)",
       "Read(*.pfx)",
       "Read(credentials.json)",
-      "Read(serviceAccount*.json)"
+      "Read(serviceAccount*.json)",
+      "Read(./secrets.yaml)"
     ]
   }
 }
