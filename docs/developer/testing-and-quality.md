@@ -105,7 +105,7 @@ Reports:
 
 Checks:
 
-- `/app/settings`
+- `/app/settings` (noindex, so its SEO gate excuses only the "is-crawlable" audit)
 
 Run:
 
