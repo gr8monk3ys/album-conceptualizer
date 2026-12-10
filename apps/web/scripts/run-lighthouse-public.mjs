@@ -40,8 +40,22 @@ const requiredCategories = [
 
 const routes = [
   { label: "home", path: "/" },
-  { label: "sign-in", path: "/sign-in" },
+  // /sign-in is noindex on purpose (search engines shouldn't list a login
+  // form), and Lighthouse's SEO score drops to ~63 for any noindex page via
+  // its "is-crawlable" audit. So for it, every other SEO audit must still
+  // pass; only that one is excused.
+  { label: "sign-in", path: "/sign-in", noindex: true },
 ];
+
+// SEO for a deliberately noindex route: 100 if every scored SEO audit other
+// than is-crawlable passes, else 0.
+function getNoindexSeoScore(report) {
+  const refs = report.categories?.seo?.auditRefs ?? [];
+  const failing = refs.filter(
+    (ref) => ref.weight > 0 && ref.id !== "is-crawlable" && report.audits?.[ref.id]?.score !== 1,
+  );
+  return failing.length === 0 ? 100 : 0;
+}
 
 function runLighthouse(url, outputPath, profileDir) {
   execFileSync(
@@ -86,13 +100,15 @@ try {
     const report = JSON.parse(readFileSync(scratchPath, "utf8"));
     cpSync(scratchPath, finalPath);
 
+    const scoreFor = (id) =>
+      id === "seo" && route.noindex ? getNoindexSeoScore(report) : getCategoryScore(report, id);
     const scores = Object.fromEntries(
-      requiredCategories.map(([id, label]) => [label, getCategoryScore(report, id)]),
+      requiredCategories.map(([id, label]) => [label, scoreFor(id)]),
     );
     summaries.push({ route: route.path, scores });
 
     for (const [id, label, minimum] of requiredCategories) {
-      const score = getCategoryScore(report, id);
+      const score = scoreFor(id);
       if (score < minimum) {
         failures.push({ route: route.path, label, score, minimum, url });
       }
