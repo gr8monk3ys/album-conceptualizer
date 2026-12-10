@@ -1,0 +1,29 @@
+# Album Conceptualizer
+
+> Album Conceptualizer is a web app for solo artists and producer-songwriters who want to plan a concept album as a whole record: a narrative arc, a Story bible, lyric and chord drafts for every track, and an export to a DAW.
+
+## What it is
+
+- A planning workspace where the album, not the single song, is the unit of work.
+- It is not an audio generator: it plans the record so the audio made later has a structure to follow.
+
+## Key features
+
+- Plan the arc: name the album, set its narrative arc and themes, and sketch the track sequence. An optional AI brainstorm can suggest a direction.
+- Write inside the sequence: draft sections, lyrics and chords track by track with the whole record in view.
+- Story bible and Coherence report: see which tracks carry the album's themes and which drift.
+- Hand off: export MIDI, ChordPro, MusicXML or JSON, or a handoff pack for the tool used next.
+
+## Pricing
+
+- Free plan: 50 credits a month and up to 5 albums. Creating an album uses credits. Paid Pro and Team plans add more credits.
+
+## Links
+
+- [Home](https://album-conceptualizer.lscaturchio.xyz/)
+- [Support](https://album-conceptualizer.lscaturchio.xyz/support)
+- [Privacy Policy](https://album-conceptualizer.lscaturchio.xyz/privacy)
+- [Terms of Service](https://album-conceptualizer.lscaturchio.xyz/terms)
+- [Source code](https://github.com/gr8monk3ys/album-conceptualizer)
+
+Made by Lorenzo Scaturchio (https://lscaturchio.xyz)

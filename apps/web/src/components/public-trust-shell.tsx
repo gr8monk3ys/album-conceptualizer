@@ -60,6 +60,12 @@ export function PublicTrustShell({
           <div className="min-w-0">
             <Wordmark />
             <p className="mt-1 text-xs text-ink-3">Plan concept albums that hold together.</p>
+            <p className="mt-1 text-xs text-ink-3">
+              Built by{" "}
+              <a href="https://lscaturchio.xyz" className="text-ink-2 underline hover:text-ink">
+                Lorenzo Scaturchio
+              </a>
+            </p>
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-2">

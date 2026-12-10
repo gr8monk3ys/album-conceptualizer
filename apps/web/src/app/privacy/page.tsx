@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/lib/site";
+
 import { PublicTrustShell, TrustSection } from "@/components/public-trust-shell";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How Album Conceptualizer collects, uses, and stores account and project data.",
-};
+export const metadata: Metadata = pageMetadata(
+  "/privacy",
+  "Privacy Policy",
+  "What account, project, billing and analytics data Album Conceptualizer stores, why it uses that data, and how support requests about it are handled.",
+);
 
 export default function PrivacyPage() {
   return (

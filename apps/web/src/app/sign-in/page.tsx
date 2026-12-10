@@ -4,6 +4,7 @@ import { signInErrorMessage } from "@/lib/sign-in-errors";
 export const metadata = {
   title: "Sign in",
   description: "Sign in to continue building and exporting concept albums.",
+  robots: { index: false },
 };
 
 function originOf(value: string | undefined) {

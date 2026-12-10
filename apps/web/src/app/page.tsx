@@ -6,12 +6,14 @@ import { Wordmark } from "@/components/wordmark";
 import { SiteHeader } from "@/components/site-header";
 import { ButtonLink } from "@/components/ui";
 import { CREDIT_COSTS } from "@/lib/credit-costs";
+import { SITE_DESCRIPTION, pageMetadata, structuredData } from "@/lib/site";
 import { FREE_PROJECT_LIMIT, planMonthlyCredits } from "@/server/plan";
 
+const HOME_TITLE = "Album Conceptualizer: plan concept albums that hold together";
+
 export const metadata: Metadata = {
-  title: { absolute: "Album Conceptualizer" },
-  description:
-    "Plan a concept album that holds together: a narrative arc, a Story bible, lyrics and chords for every track, and a clean handoff to your DAW.",
+  ...pageMetadata("/", HOME_TITLE, SITE_DESCRIPTION),
+  title: { absolute: HOME_TITLE },
 };
 
 const MOVES = [
@@ -41,6 +43,11 @@ const FOOTER_LINKS = [
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-ground">
+      <script
+        type="application/ld+json"
+        // Static JSON from our own constants; `<` is escaped so no string can close the tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }}
+      />
       <div className="mx-auto flex max-w-[1200px] flex-col px-4 pb-10 pt-4 sm:px-6 md:pt-6">
         <SiteHeader />
 
@@ -112,6 +119,12 @@ export default function HomePage() {
           <div className="min-w-0">
             <Wordmark />
             <p className="mt-1 text-xs text-ink-3">Plan concept albums that hold together.</p>
+            <p className="mt-1 text-xs text-ink-3">
+              Built by{" "}
+              <a href="https://lscaturchio.xyz" className="text-ink-2 underline hover:text-ink">
+                Lorenzo Scaturchio
+              </a>
+            </p>
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-2">

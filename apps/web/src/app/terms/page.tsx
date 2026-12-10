@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/lib/site";
+
 import { PublicTrustShell, TrustSection } from "@/components/public-trust-shell";
 
-export const metadata: Metadata = {
-  title: "Terms of Service",
-  description: "Terms for using Album Conceptualizer and its hosted workspace.",
-};
+export const metadata: Metadata = pageMetadata(
+  "/terms",
+  "Terms of Service",
+  "Terms for using Album Conceptualizer: access to the hosted workspace, your account, the albums and exports you make, and paid subscription features.",
+);
 
 export default function TermsPage() {
   return (
