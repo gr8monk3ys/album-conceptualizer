@@ -87,6 +87,23 @@ export default function HomePage() {
           </section>
 
           <section
+            aria-labelledby="demo-title"
+            className="mt-20 border-t border-line pt-8 md:mt-24"
+          >
+            <h2 id="demo-title" className="type-display text-2xl text-ink md:text-3xl">
+              See it in 43 seconds
+            </h2>
+            <video
+              src="/videos/album-conceptualizer-demo.mp4"
+              controls
+              playsInline
+              preload="metadata"
+              aria-label="Album Conceptualizer demo video"
+              className="mt-6 block aspect-video w-full max-w-[860px] rounded-sm border border-line bg-raised"
+            />
+          </section>
+
+          <section
             id="how-it-works"
             aria-labelledby="how-it-works-title"
             className="mt-20 border-t border-line pt-8 md:mt-24"
