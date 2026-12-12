@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+
 import "./globals.css";
 
 // Archivo, self-hosted from @fontsource-variable/archivo: the variable file carries both the
@@ -58,9 +60,13 @@ const archivoExt = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Album Conceptualizer", template: "%s · Album Conceptualizer" },
-  description:
-    "A workspace for concept albums: plan the narrative arc, write every track inside the sequence, check how the record holds together, and hand it off to your DAW.",
+  // Canonical and share URLs resolve against the one public host, whichever host served the page.
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: { default: SITE_NAME, template: "%s · Album Conceptualizer" },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", siteName: SITE_NAME },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

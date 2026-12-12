@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { pageMetadata } from "@/lib/site";
+
 import { buttonClass } from "@/components/ui";
 
 import {
@@ -9,10 +11,11 @@ import {
   TrustSection,
 } from "@/components/public-trust-shell";
 
-export const metadata: Metadata = {
-  title: "Support",
-  description: "Support and contact paths for Album Conceptualizer users and self-hosters.",
-};
+export const metadata: Metadata = pageMetadata(
+  "/support",
+  "Support",
+  "Get help with Album Conceptualizer: account access, billing and exports for hosted users, plus the docs and issue tracker for self-hosters.",
+);
 
 // This page is public, so the browser-safe alias wins. SUPPORT_EMAIL may be a
 // private mailbox for backend workflows; it is only the fallback here.

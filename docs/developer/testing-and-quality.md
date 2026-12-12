@@ -89,7 +89,7 @@ The repo has two hard Lighthouse audits.
 Checks:
 
 - `/`
-- `/sign-in`
+- `/sign-in` (noindex on purpose, so its SEO gate excuses only the "is-crawlable" audit)
 
 Run:
 
@@ -105,7 +105,7 @@ Reports:
 
 Checks:
 
-- `/app/settings`
+- `/app/settings` (noindex, so its SEO gate excuses only the "is-crawlable" audit)
 
 Run:
 

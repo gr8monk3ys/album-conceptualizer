@@ -60,6 +60,15 @@ function runLighthouse(url, outputPath, profileDir) {
 }
 
 function getCategoryScore(report, id) {
+  // Signed-in pages are noindex on purpose, which Lighthouse's is-crawlable
+  // audit scores as SEO ~63. Every other scored SEO audit must still pass.
+  if (id === "seo") {
+    const refs = report.categories?.seo?.auditRefs ?? [];
+    const failing = refs.filter(
+      (ref) => ref.weight > 0 && ref.id !== "is-crawlable" && report.audits?.[ref.id]?.score !== 1,
+    );
+    return failing.length === 0 ? 100 : 0;
+  }
   const score = report.categories?.[id]?.score;
   return typeof score === "number" ? Math.round(score * 100) : 0;
 }

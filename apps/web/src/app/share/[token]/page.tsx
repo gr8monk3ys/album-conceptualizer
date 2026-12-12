@@ -39,6 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   return {
     title: album.title.trim() || "Shared album",
     description: "A shared concept album: read its sequence and remix it into your own workspace.",
+    // A share link is for the people it was sent to, not for search results.
+    robots: { index: false, follow: false },
   };
 }
 
