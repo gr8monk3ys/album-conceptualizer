@@ -261,6 +261,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # A rejected setting may be a key; startup errors end up in logs.
+        hide_input_in_errors=True,
     )
 
     def ensure_directories(self) -> None:
@@ -440,13 +442,15 @@ class Settings(BaseSettings):
             return [item for item in value if isinstance(item, str) and item.strip()]
         if isinstance(value, str):
             stripped = value.strip()
-            if stripped.startswith("[") and stripped.endswith("]"):
+            if stripped.startswith("["):
+                # Never split a broken array on commas: '["key",]' would make "]" a working key.
                 try:
                     loaded = json.loads(stripped)
                 except json.JSONDecodeError:
-                    loaded = None
-                if isinstance(loaded, list):
-                    return [item for item in loaded if isinstance(item, str) and item.strip()]
+                    raise ValueError(
+                        "ALBUM_CONCEPTUALIZER_API_KEYS starts like a JSON array but is not valid JSON"
+                    ) from None
+                return [item for item in loaded if isinstance(item, str) and item.strip()]
             cleaned = [item.strip() for item in value.split(",") if item.strip()]
             return cleaned
         return []

@@ -389,7 +389,6 @@ class TestDirectValidatorCoverage:
             "json-key-1",
             "json-key-2",
         ]
-        assert Settings._parse_api_keys("[broken-json]") == ["[broken-json]"]
         assert Settings._parse_api_keys(999) == []
 
     def test_configure_sets_cached_settings_and_creates_directories(self, tmp_path):
@@ -421,6 +420,14 @@ class TestListSettingsFromEnv:
     def test_api_keys(self, monkeypatch, raw, expected):
         monkeypatch.setenv("ALBUM_CONCEPTUALIZER_API_KEYS", raw)
         assert Settings().api_keys == expected
+
+    @pytest.mark.parametrize("raw", ['["key1",]', "[broken-json]", '["key1"'])
+    def test_a_broken_api_key_array_stops_the_start(self, monkeypatch, raw):
+        """Split on commas instead, it would leave "]" as an accepted key."""
+        monkeypatch.setenv("ALBUM_CONCEPTUALIZER_API_KEYS", raw)
+        with pytest.raises(ValidationError, match="not valid JSON") as exc_info:
+            Settings()
+        assert "key1" not in str(exc_info.value)
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
