@@ -4,9 +4,14 @@ import argparse
 import sys
 from pathlib import Path
 
+from pydantic import ValidationError
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
+
+from album_conceptualizer import __version__
+from album_conceptualizer.models.album import Album
 
 
 console = Console()
@@ -50,14 +55,14 @@ For more information, visit: https://github.com/gr8monk3ys/album-conceptualizer
     index_parser = subparsers.add_parser("index", help="Index data for RAG")
     index_parser.add_argument(
         "source",
-        choices=["chordonomicon", "lyrics", "custom"],
+        choices=["chordonomicon", "lyrics"],
         help="Data source to index",
     )
     index_parser.add_argument("--path", help="Path to data file")
     index_parser.add_argument("--limit", type=int, help="Limit number of items")
 
     # Version
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     args = parser.parse_args()
 
@@ -85,9 +90,22 @@ def show_welcome() -> None:
     console.print()
 
 
+def _load_album(path: str) -> Album:
+    """Read an album JSON file, or print what is wrong with it and exit."""
+    try:
+        return Album.model_validate_json(Path(path).read_text())
+    except FileNotFoundError:
+        console.print(f"[red]Error: File not found: {escape(path)}[/red]")
+    except ValidationError as exc:
+        console.print(f"[red]Error: {escape(path)} is not a valid album file[/red]")
+        for error in exc.errors():
+            where = ".".join(str(part) for part in error["loc"]) or "file"
+            console.print(f"  {escape(where)}: {escape(error['msg'])}")
+    sys.exit(1)
+
+
 def cmd_new(args: argparse.Namespace) -> None:
     """Create a new album project."""
-    from album_conceptualizer.models.album import Album
     from album_conceptualizer.models.album_bible import AlbumBible
 
     console.print(f"[bold]Creating new album: {args.title}[/bold]")
@@ -127,17 +145,10 @@ def cmd_new(args: argparse.Namespace) -> None:
 def cmd_export(args: argparse.Namespace) -> None:
     """Export an album to various formats."""
     from album_conceptualizer.export.formats import AlbumExporter, ExportFormat
-    from album_conceptualizer.models.album import Album
 
     console.print(f"[bold]Exporting album from: {args.input}[/bold]")
 
-    # Load album
-    input_path = Path(args.input)
-    if not input_path.exists():
-        console.print(f"[red]Error: File not found: {args.input}[/red]")
-        sys.exit(1)
-
-    album = Album.model_validate_json(input_path.read_text())
+    album = _load_album(args.input)
 
     # Determine formats
     if args.format == "all":
@@ -156,7 +167,7 @@ def cmd_export(args: argparse.Namespace) -> None:
         formats = [format_map[args.format]]
 
     # Export
-    output_dir = Path(args.output) if args.output else input_path.parent / "export"
+    output_dir = Path(args.output) if args.output else Path(args.input).parent / "export"
     exporter = AlbumExporter(output_dir=output_dir, artist_name=album.artist)
 
     results = exporter.export_album(album, formats)
@@ -174,6 +185,13 @@ def cmd_export(args: argparse.Namespace) -> None:
         table.add_row(fmt, str(total_count), status)
 
     console.print(table)
+
+    failures = [r for result_list in results.values() for r in result_list if not r.success]
+    if failures:
+        console.print(f"\n[red]Some files were not exported to {escape(str(output_dir))}:[/red]")
+        for failure in failures:
+            console.print(f"  {escape(failure.path.name)}: {escape(failure.message)}")
+        sys.exit(1)
     console.print(f"\n[green]Export complete: {output_dir}[/green]")
 
 
@@ -211,17 +229,11 @@ def cmd_index(args: argparse.Namespace) -> None:
             console.print("[red]Error: --path required for lyrics[/red]")
             sys.exit(1)
 
-        from album_conceptualizer.models.album import Album
         from album_conceptualizer.rag.embeddings import get_embedding_model
         from album_conceptualizer.rag.indexer import LyricsIndexer
         from album_conceptualizer.rag.vector_store import ChromaVectorStore
 
-        input_path = Path(args.path)
-        if not input_path.exists():
-            console.print(f"[red]Error: File not found: {args.path}[/red]")
-            sys.exit(1)
-
-        album = Album.model_validate_json(input_path.read_text())
+        album = _load_album(args.path)
 
         console.print("Initializing embedding model...")
         embedding_model = get_embedding_model()
@@ -239,10 +251,6 @@ def cmd_index(args: argparse.Namespace) -> None:
 
         total = sum(len(ids) for ids in result.values())
         console.print(f"[green]Indexed {total} lyrics documents[/green]")
-
-    else:
-        console.print(f"[yellow]Custom indexing for {args.path}[/yellow]")
-        console.print("See documentation for custom data format")
 
 
 if __name__ == "__main__":

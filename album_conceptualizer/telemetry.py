@@ -25,6 +25,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from album_conceptualizer import __version__
+
 
 class TelemetryEvent(BaseModel):
     """A telemetry event."""
@@ -33,7 +35,7 @@ class TelemetryEvent(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     session_id: str
     properties: dict[str, Any] = Field(default_factory=dict)
-    app_version: str = "0.1.0"
+    app_version: str = __version__
     python_version: str = Field(default_factory=platform.python_version)
     os_name: str = Field(default_factory=platform.system)
     os_version: str = Field(default_factory=platform.release)
