@@ -9,9 +9,8 @@ This guide covers the recommended production run modes for Album Conceptualizer.
 
 ## Configuration
 - Start from `.env.example` and create a `.env` with API keys and settings:
-  - `OPENAI_API_KEY=...`
-  - `ANTHROPIC_API_KEY=...`
-  - `ALBUM_CONCEPTUALIZER_API_KEYS=key1,key2` (recommended for API auth + key rotation)
+  - `ANTHROPIC_API_KEY=...` (required for the AI agent workflows)
+  - `ALBUM_CONCEPTUALIZER_API_KEYS=<long random key>` (comma-separate several; recommended for API auth + key rotation)
   - `ALBUM_CONCEPTUALIZER_API_KEY=...` (legacy single-key fallback)
   - `ALBUM_CONCEPTUALIZER_SUBSCRIPTION_REQUIRED=true` (optional, enforce active subscriptions)
   - `ALBUM_CONCEPTUALIZER_CORS_ORIGINS=https://yourdomain.com` (required for strict production)
@@ -37,7 +36,7 @@ This guide covers the recommended production run modes for Album Conceptualizer.
   - `ALBUM_CONCEPTUALIZER_SMTP_USE_SSL=false` (optional)
   - `ALBUM_CONCEPTUALIZER_TELEMETRY=true` (optional, opt‑in)
   - `LOG_LEVEL=INFO` (optional)
-- Project data is stored under `output/projects/` by default.
+- Data is stored in SQLite at `data/album_conceptualizer.db` by default. The `file` backend writes under `output/api_*/` instead.
 
 ## Run With Docker (Recommended)
 - API only:
@@ -236,8 +235,7 @@ bash scripts/web-staging-smoke.sh
 
 ## Operational Checklist
 - Confirm `.env` is present and API keys load.
-- Ensure `output/projects/` is writable.
-- Validate export paths under `output/projects/<album>/exports/`.
+- Ensure `data/` and `output/` are writable.
 - Run a smoke test: create album → export → open ZIP.
 - Monitor logs for `ERROR_OCCURRED` telemetry events.
  - Set `LOG_LEVEL` to `INFO` or `DEBUG` while validating production behavior.

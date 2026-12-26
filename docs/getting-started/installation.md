@@ -95,14 +95,12 @@ uv pip install --system -e ".[dev]"
 
 ### API Keys
 
-For AI features, set your API keys:
+The AI agent workflows run on Claude and need an Anthropic key:
 
 ```bash
 # Create .env file
 cat > .env << EOF
 ANTHROPIC_API_KEY=your-key-here
-# Or for OpenAI
-OPENAI_API_KEY=your-key-here
 EOF
 ```
 
@@ -110,14 +108,15 @@ EOF
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `ANTHROPIC_API_KEY` | Anthropic API key for Claude | None |
-| `OPENAI_API_KEY` | OpenAI API key | None |
+| `ANTHROPIC_API_KEY` | Anthropic API key for the AI agent workflows | None |
+| `LLM` | JSON to run the agents on another Claude model, like `{"model": "claude-opus-5-6"}` | `claude-sonnet-5-6` |
+| `OPENAI_API_KEY` | OpenAI API key, only for the optional OpenAI embeddings | None |
 | `LOG_LEVEL` | Logging level | INFO |
-| `CHROMA_PERSIST_DIRECTORY` | ChromaDB storage path | ./data/chroma |
+| `CHROMA_PERSIST_DIRECTORY` | ChromaDB storage path for the API's vector store | None (off) |
 | `ALBUM_CONCEPTUALIZER_API_KEY` | API key auth (single key) | None |
-| `ALBUM_CONCEPTUALIZER_API_KEYS` | API key auth (multiple keys) | [] |
+| `ALBUM_CONCEPTUALIZER_API_KEYS` | API key auth (several keys: `key1,key2`) | None |
 | `ALBUM_CONCEPTUALIZER_STRICT_PRODUCTION` | Fail startup on insecure production config | false |
-| `ALBUM_CONCEPTUALIZER_STORAGE_BACKEND` | API persistence backend (`memory`, `file`, `sqlite`) | memory |
+| `ALBUM_CONCEPTUALIZER_STORAGE_BACKEND` | API persistence backend (`memory`, `file`, `sqlite`) | sqlite |
 | `ALBUM_CONCEPTUALIZER_STORAGE_DB` | SQLite DB path (when storage backend is `sqlite`) | ./data/album_conceptualizer.db |
 | `ALBUM_CONCEPTUALIZER_SUBSCRIPTION_REQUIRED` | Require active subscriptions | false |
 | `STRIPE_SECRET_KEY` | Stripe secret key (for checkout) | None |

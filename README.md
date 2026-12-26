@@ -40,7 +40,7 @@ At a high level, the repo supports:
 
 ```bash
 uv pip install --system -e ".[dev,music]"
-cd apps/web && npm install && cd ..
+cd apps/web && npm install && cd ../..
 ```
 
 ### 2. Start Local Services
@@ -55,7 +55,7 @@ docker compose -f apps/web/docker-compose.local.yml up -d
 cd apps/web
 cp .env.example .env.local
 npm run prisma:migrate:deploy
-cd ..
+cd ../..
 ```
 
 ### 4. Start The Runtimes
