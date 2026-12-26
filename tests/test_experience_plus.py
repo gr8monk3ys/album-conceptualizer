@@ -461,7 +461,9 @@ def test_collab_room_realtime_presence_typing_and_conflict_resolution(monkeypatc
     host_path = f"/api/v1/albums/{album_id}/experience/collab-rooms/{room_id}/ws?alias=host"
     guest_path = f"/api/v1/albums/{album_id}/experience/collab-rooms/{room_id}/ws?alias=guest"
 
-    with client.websocket_connect(host_path) as host_ws:
+    # `with client` gives both sockets one event loop, as in the server. Without it each gets its
+    # own thread and loop, and an event sent across them is sometimes never seen: the test hangs.
+    with client, client.websocket_connect(host_path) as host_ws:
         host_snapshot = host_ws.receive_json()
         assert host_snapshot["type"] == "snapshot"
         assert "host" in host_snapshot["payload"]["presence"]
