@@ -136,6 +136,33 @@ class TestSongDevelopment:
 
 class TestCoherenceReview:
     @patch("album_conceptualizer.api.v1.agents.create_coherence_review_crew")
+    def test_coherence_sends_the_chords_to_the_harmonic_review(self, mock_create, agent_client):
+        mock_create.return_value = _mock_crew()
+        album = {
+            "title": "Test Album",
+            "songs": [
+                {
+                    "title": "Opening",
+                    "track_number": 1,
+                    "sections": [
+                        {
+                            "section_type": "verse",
+                            "order": 1,
+                            "chord_progression": ["Am", "F", "C"],
+                        },
+                        {"section_type": "outro", "order": 2, "lyrics": "Goodbye"},
+                    ],
+                },
+                {"title": "Untouched", "track_number": 2},
+            ],
+        }
+        resp = agent_client.post("/api/v1/agents/coherence-review", json={"album": album})
+        assert resp.status_code == 202
+        assert (
+            mock_create.call_args.kwargs["all_progressions"] == "Track 1: Opening\n[verse] Am F C"
+        )
+
+    @patch("album_conceptualizer.api.v1.agents.create_coherence_review_crew")
     def test_start_coherence_review_returns_202(self, mock_create, agent_client):
         mock_create.return_value = _mock_crew()
         album_id = _seed_album(agent_client)

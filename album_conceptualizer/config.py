@@ -13,7 +13,7 @@ class LLMConfig(BaseModel):
     """Configuration for LLM providers."""
 
     provider: str = Field(default="anthropic", description="LLM provider (anthropic, openai)")
-    model: str = Field(default="claude-sonnet-4-20250514", description="Model identifier")
+    model: str = Field(default="claude-sonnet-5-6", description="Model identifier")
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int = Field(default=4096, gt=0)
 

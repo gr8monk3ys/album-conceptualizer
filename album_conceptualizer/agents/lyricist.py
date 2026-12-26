@@ -20,7 +20,7 @@ def create_lyricist_agent(
     Args:
         lyrics_search_tool: Tool for searching lyrical inspiration
         motif_tracker_tool: Tool for tracking recurring motifs
-        llm: LLM to use (defaults to Claude)
+        llm: LLM to use (None leaves the choice to CrewAI)
         verbose: Whether to show agent's thinking process
 
     Returns:
@@ -59,7 +59,6 @@ singable and emotionally immediate.""",
         llm=llm,
         verbose=verbose,
         allow_delegation=False,
-        memory=True,
     )
 
 

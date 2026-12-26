@@ -289,9 +289,22 @@ def start_coherence_review(req: CoherenceReviewRequest, request: Request) -> Job
         for song in album.songs
     )
 
+    all_progressions = "\n\n".join(
+        f"Track {song.track_number}: {song.title}\n" + "\n".join(chords)
+        for song in album.songs
+        if (
+            chords := [
+                f"[{s.section_type}] {' '.join(s.chord_progression)}"
+                for s in song.sections
+                if s.chord_progression
+            ]
+        )
+    )
+
     crew = create_coherence_review_crew(
         album_bible=bible,
         album_content=album_content or "(no song content yet)",
+        all_progressions=all_progressions or "(no chords yet)",
     )
     return _launch(request, "coherence_review", crew)
 

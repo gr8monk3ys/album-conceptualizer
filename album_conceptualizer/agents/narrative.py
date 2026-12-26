@@ -20,7 +20,7 @@ def create_narrative_agent(
     Args:
         narrative_search_tool: Tool for searching narrative structures
         motif_tracker_tool: Tool for tracking narrative motifs
-        llm: LLM to use (defaults to Claude)
+        llm: LLM to use (None leaves the choice to CrewAI)
         verbose: Whether to show agent's thinking process
 
     Returns:
@@ -71,7 +71,6 @@ together, but give them enough to work with.""",
         llm=llm,
         verbose=verbose,
         allow_delegation=False,
-        memory=True,
     )
 
 
