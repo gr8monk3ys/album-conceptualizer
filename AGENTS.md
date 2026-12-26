@@ -145,8 +145,8 @@ Server modules to use instead of re-implementing (`apps/web/src/server/`):
 |----------|---------|-------|
 | `ALBUM_CONCEPTUALIZER_STORAGE_BACKEND` | `sqlite` | `memory` / `sqlite` / `file` |
 | `ALBUM_CONCEPTUALIZER_API_KEY` | — | Single static API key |
-| `ALBUM_CONCEPTUALIZER_API_KEYS` | — | JSON array of keys |
-| `ALBUM_CONCEPTUALIZER_CORS_ORIGINS` | `["*"]` | JSON array |
+| `ALBUM_CONCEPTUALIZER_API_KEYS` | — | Comma-separated or JSON array |
+| `ALBUM_CONCEPTUALIZER_CORS_ORIGINS` | `http://localhost:3000` | Comma-separated or JSON array |
 | `ALBUM_CONCEPTUALIZER_SUBSCRIPTION_REQUIRED` | `false` | Requires Stripe Price IDs in `api/v1/billing.py` |
 | `ANTHROPIC_API_KEY` | — | Required for AI agent workflows |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | — | Required when subscription gating is on |

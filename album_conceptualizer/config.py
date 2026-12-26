@@ -3,9 +3,10 @@
 import json
 import logging
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class LLMConfig(BaseModel):
@@ -57,7 +58,8 @@ class Settings(BaseSettings):
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
     hooktheory_api_key: str | None = Field(default=None, alias="HOOKTHEORY_API_KEY")
     api_key: str | None = Field(default=None, alias="ALBUM_CONCEPTUALIZER_API_KEY")
-    api_keys: list[str] = Field(
+    # NoDecode: the validators below read "a,b" as well as a JSON array.
+    api_keys: Annotated[list[str], NoDecode] = Field(
         default_factory=list,
         alias="ALBUM_CONCEPTUALIZER_API_KEYS",
     )
@@ -225,7 +227,7 @@ class Settings(BaseSettings):
     )
 
     # CORS
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"],
         alias="ALBUM_CONCEPTUALIZER_CORS_ORIGINS",
     )
@@ -371,13 +373,8 @@ class Settings(BaseSettings):
                 except json.JSONDecodeError:
                     loaded = None
                 if isinstance(loaded, list):
-                    parsed = [item for item in loaded if isinstance(item, str) and item.strip()]
-                    if not parsed:
-                        raise ValueError(
-                            "ALBUM_CONCEPTUALIZER_CORS_ORIGINS cannot be empty; "
-                            "set explicit origins for production"
-                        )
-                    return parsed
+                    # An explicit "[]" allows no other origin.
+                    return [item for item in loaded if isinstance(item, str) and item.strip()]
             cleaned = [item.strip() for item in value.split(",") if item.strip()]
             if not cleaned:
                 raise ValueError(
