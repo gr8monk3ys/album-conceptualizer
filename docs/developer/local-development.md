@@ -23,7 +23,7 @@ uv pip install --system -e ".[dev,music]"
 
 cd apps/web
 npm install
-cd ..
+cd ../..
 ```
 
 ### 2. Start Local Services
@@ -58,7 +58,7 @@ ENGINE_API_URL=http://127.0.0.1:8000/api/v1
 ```bash
 cd apps/web
 npm run prisma:migrate:deploy
-cd ..
+cd ../..
 ```
 
 Use `npm run prisma:migrate:dev` only when you are actively changing the schema.

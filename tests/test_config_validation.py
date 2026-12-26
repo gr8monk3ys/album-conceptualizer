@@ -1,5 +1,7 @@
 """Tests for Settings validators and production_issues()."""
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -387,7 +389,6 @@ class TestDirectValidatorCoverage:
             "json-key-1",
             "json-key-2",
         ]
-        assert Settings._parse_api_keys("[broken-json]") == ["[broken-json]"]
         assert Settings._parse_api_keys(999) == []
 
     def test_configure_sets_cached_settings_and_creates_directories(self, tmp_path):
@@ -402,3 +403,47 @@ class TestDirectValidatorCoverage:
         assert settings.output_dir.exists()
         assert get_settings() is settings
         reset_settings()
+
+
+class TestListSettingsFromEnv:
+    """The guides and example env files write list settings comma-separated."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("key1,key2", ["key1", "key2"]),
+            ("only-key", ["only-key"]),
+            ('["key1","key2"]', ["key1", "key2"]),
+            ("", []),
+        ],
+    )
+    def test_api_keys(self, monkeypatch, raw, expected):
+        monkeypatch.setenv("ALBUM_CONCEPTUALIZER_API_KEYS", raw)
+        assert Settings().api_keys == expected
+
+    @pytest.mark.parametrize("raw", ['["key1",]', "[broken-json]", '["key1"'])
+    def test_a_broken_api_key_array_stops_the_start(self, monkeypatch, raw):
+        """Split on commas instead, it would leave "]" as an accepted key."""
+        monkeypatch.setenv("ALBUM_CONCEPTUALIZER_API_KEYS", raw)
+        with pytest.raises(ValidationError, match="not valid JSON") as exc_info:
+            Settings()
+        assert "key1" not in str(exc_info.value)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [
+            ("https://a.com, https://b.com", ["https://a.com", "https://b.com"]),
+            ("https://a.com", ["https://a.com"]),
+            ('["https://a.com"]', ["https://a.com"]),
+        ],
+    )
+    def test_cors_origins(self, monkeypatch, raw, expected):
+        monkeypatch.setenv("ALBUM_CONCEPTUALIZER_CORS_ORIGINS", raw)
+        assert Settings().cors_origins == expected
+
+    @pytest.mark.parametrize("name", [".env.example", ".env.production.example"])
+    def test_example_env_file_loads_and_ships_no_api_key(self, name, monkeypatch):
+        monkeypatch.delenv("ALBUM_CONCEPTUALIZER_API_KEY", raising=False)
+        monkeypatch.delenv("ALBUM_CONCEPTUALIZER_API_KEYS", raising=False)
+        settings = Settings(_env_file=Path(__file__).parents[1] / name)
+        assert settings.configured_api_keys() == []

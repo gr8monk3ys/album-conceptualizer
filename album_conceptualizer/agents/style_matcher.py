@@ -23,7 +23,7 @@ def create_style_matcher_agent(
     Args:
         lyrics_search_tool: Tool for searching reference lyrics
         chord_search_tool: Tool for searching reference progressions
-        llm: LLM to use (defaults to Claude)
+        llm: LLM to use (None leaves the choice to CrewAI)
         verbose: Whether to show agent's thinking process
 
     Returns:
@@ -76,7 +76,6 @@ Björk") into concrete musical decisions.""",
         llm=llm,
         verbose=verbose,
         allow_delegation=False,
-        memory=True,
     )
 
 

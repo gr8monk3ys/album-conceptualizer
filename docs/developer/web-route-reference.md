@@ -32,7 +32,7 @@ Everything under `/app` is guarded by middleware plus server-side identity check
 
 Core shell files:
 
-- `apps/web/middleware.ts`
+- `apps/web/src/proxy.ts`
 - `apps/web/src/app/app/layout.tsx`
 - `apps/web/src/components/sidebar.tsx`
 - `apps/web/src/components/topbar.tsx`
@@ -142,7 +142,7 @@ Important exceptions:
 If you need to change:
 
 - shell navigation or layout, start in `apps/web/src/app/app/layout.tsx`
-- auth behavior, start in `apps/web/src/server/auth.ts` and `apps/web/middleware.ts`
+- auth behavior, start in `apps/web/src/server/auth.ts` and `apps/web/src/proxy.ts`
 - album persistence, start in `apps/web/src/app/api/albums/` plus `apps/web/src/server/album-sync.ts`
 - export behavior, start in `apps/web/src/app/api/albums/[albumId]/export/route.ts`
 - share and discover flows, start in `apps/web/src/app/app/discover/` and `apps/web/src/app/api/albums/[albumId]/publish/route.ts`

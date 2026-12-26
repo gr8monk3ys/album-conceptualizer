@@ -3,16 +3,17 @@
 import json
 import logging
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class LLMConfig(BaseModel):
     """Configuration for LLM providers."""
 
     provider: str = Field(default="anthropic", description="LLM provider (anthropic, openai)")
-    model: str = Field(default="claude-sonnet-4-20250514", description="Model identifier")
+    model: str = Field(default="claude-sonnet-5-6", description="Model identifier")
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int = Field(default=4096, gt=0)
 
@@ -57,7 +58,8 @@ class Settings(BaseSettings):
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
     hooktheory_api_key: str | None = Field(default=None, alias="HOOKTHEORY_API_KEY")
     api_key: str | None = Field(default=None, alias="ALBUM_CONCEPTUALIZER_API_KEY")
-    api_keys: list[str] = Field(
+    # NoDecode: the validators below read "a,b" as well as a JSON array.
+    api_keys: Annotated[list[str], NoDecode] = Field(
         default_factory=list,
         alias="ALBUM_CONCEPTUALIZER_API_KEYS",
     )
@@ -225,7 +227,7 @@ class Settings(BaseSettings):
     )
 
     # CORS
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000"],
         alias="ALBUM_CONCEPTUALIZER_CORS_ORIGINS",
     )
@@ -259,6 +261,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # A rejected setting may be a key; startup errors end up in logs.
+        hide_input_in_errors=True,
     )
 
     def ensure_directories(self) -> None:
@@ -371,13 +375,8 @@ class Settings(BaseSettings):
                 except json.JSONDecodeError:
                     loaded = None
                 if isinstance(loaded, list):
-                    parsed = [item for item in loaded if isinstance(item, str) and item.strip()]
-                    if not parsed:
-                        raise ValueError(
-                            "ALBUM_CONCEPTUALIZER_CORS_ORIGINS cannot be empty; "
-                            "set explicit origins for production"
-                        )
-                    return parsed
+                    # An explicit "[]" allows no other origin.
+                    return [item for item in loaded if isinstance(item, str) and item.strip()]
             cleaned = [item.strip() for item in value.split(",") if item.strip()]
             if not cleaned:
                 raise ValueError(
@@ -443,13 +442,15 @@ class Settings(BaseSettings):
             return [item for item in value if isinstance(item, str) and item.strip()]
         if isinstance(value, str):
             stripped = value.strip()
-            if stripped.startswith("[") and stripped.endswith("]"):
+            if stripped.startswith("["):
+                # Never split a broken array on commas: '["key",]' would make "]" a working key.
                 try:
                     loaded = json.loads(stripped)
                 except json.JSONDecodeError:
-                    loaded = None
-                if isinstance(loaded, list):
-                    return [item for item in loaded if isinstance(item, str) and item.strip()]
+                    raise ValueError(
+                        "ALBUM_CONCEPTUALIZER_API_KEYS starts like a JSON array but is not valid JSON"
+                    ) from None
+                return [item for item in loaded if isinstance(item, str) and item.strip()]
             cleaned = [item.strip() for item in value.split(",") if item.strip()]
             return cleaned
         return []

@@ -20,7 +20,7 @@ def create_music_theorist_agent(
     Args:
         chord_search_tool: Tool for searching chord progressions
         motif_tracker_tool: Tool for tracking musical motifs
-        llm: LLM to use (defaults to Claude)
+        llm: LLM to use (None leaves the choice to CrewAI)
         verbose: Whether to show agent's thinking process
 
     Returns:
@@ -66,7 +66,6 @@ You can translate emotional concepts into harmonic language:
         llm=llm,
         verbose=verbose,
         allow_delegation=False,
-        memory=True,
     )
 
 

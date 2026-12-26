@@ -14,7 +14,7 @@ def create_director_agent(
     specialist agents, and ensures the album achieves its artistic vision.
 
     Args:
-        llm: LLM to use (defaults to Claude)
+        llm: LLM to use (None leaves the choice to CrewAI)
         verbose: Whether to show agent's thinking process
 
     Returns:
@@ -63,7 +63,6 @@ You explain your reasoning so everyone understands.""",
         llm=llm,
         verbose=verbose,
         allow_delegation=True,
-        memory=True,
     )
 
 

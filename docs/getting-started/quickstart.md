@@ -27,7 +27,7 @@ cd album-conceptualizer
 uv pip install --system -e ".[dev,music]"
 cd apps/web
 npm install
-cd ..
+cd ../..
 ```
 
 Why `.[dev,music]`:
@@ -128,7 +128,7 @@ Recommended local checks:
 ```bash
 cd apps/web
 npm run test:e2e
-cd ..
+cd ../..
 
 bash scripts/web-lighthouse-public.sh
 bash scripts/web-lighthouse-auth.sh

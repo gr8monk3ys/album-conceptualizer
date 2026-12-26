@@ -44,7 +44,7 @@ Start here for common tasks:
 | bible | `apps/web/src/app/app/albums/[albumId]/bible/page.tsx` |
 | export | `apps/web/src/app/app/albums/[albumId]/export/page.tsx`, `apps/web/src/app/api/albums/[albumId]/export/route.ts` |
 | discover and remix | `apps/web/src/app/app/discover/`, `apps/web/src/app/api/albums/[albumId]/fork/route.ts` |
-| auth | `apps/web/src/server/auth.ts`, `apps/web/src/app/api/auth/[...nextauth]/route.ts`, `apps/web/middleware.ts` |
+| auth | `apps/web/src/server/auth.ts`, `apps/web/src/app/api/auth/[...nextauth]/route.ts`, `apps/web/src/proxy.ts` |
 | billing | `apps/web/src/app/api/stripe/`, `apps/web/src/server/stripe.ts` |
 | health and production checks | `apps/web/src/server/production.ts`, `apps/web/src/app/api/health/route.ts` |
 | analytics | `apps/web/src/server/analytics.ts`, `apps/web/src/app/app/settings/analytics/page.tsx` |

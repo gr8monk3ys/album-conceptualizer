@@ -63,7 +63,7 @@ Key modules:
 
 - `apps/web/src/server/auth.ts`
 - `apps/web/src/server/identity.ts`
-- `apps/web/middleware.ts`
+- `apps/web/src/proxy.ts`
 
 ### 2. Album Creation And Editing
 

@@ -14,6 +14,7 @@ from album_conceptualizer.agents.style_matcher import (
     create_style_matcher_agent,
 )
 from album_conceptualizer.agents.tools import create_agent_tools
+from album_conceptualizer.config import get_settings
 from album_conceptualizer.models.album_bible import AlbumBible
 from album_conceptualizer.rag.retriever import UnifiedRetriever
 
@@ -23,6 +24,8 @@ class AlbumCrewManager:
     Manager for creating and running album creation crews.
 
     Provides pre-configured crews for different stages of album development.
+    None use CrewAI's memory: it needs an OpenAI key, and it is one store on disk
+    that every user's albums would share.
     """
 
     def __init__(
@@ -37,11 +40,13 @@ class AlbumCrewManager:
 
         Args:
             retriever: Unified retriever for RAG tools
-            llm: LLM to use for agents
+            llm: LLM to use for agents (defaults to the configured Claude model)
             verbose: Whether agents show their thinking
         """
         self.retriever = retriever
-        self.llm = llm
+        # Left unset, CrewAI picks an OpenAI model, which ANTHROPIC_API_KEY can't pay for.
+        config = get_settings().llm
+        self.llm = llm or f"{config.provider}/{config.model}"
         self.verbose = verbose
         self.seed = seed
 
@@ -128,7 +133,6 @@ class AlbumCrewManager:
             tasks=[vision_task, style_task, narrative_task],
             process=Process.sequential,
             verbose=self.verbose,
-            memory=True,
             seed=self.seed,
         )
 
@@ -229,7 +233,6 @@ class AlbumCrewManager:
             tasks=[lyrics_task, harmony_task, production_task, validation_task],
             process=Process.sequential,
             verbose=self.verbose,
-            memory=True,
             seed=self.seed,
         )
 
@@ -274,15 +277,16 @@ class AlbumCrewManager:
 
         style_check = Task(
             description=STYLE_MATCHER_TASK_TEMPLATES["evaluate_song_style"].format(
+                song_title=album_bible.album_title,
                 style_profile=(
                     album_bible.style_profile.model_dump_json()
                     if album_bible.style_profile
                     else "Not defined"
                 ),
-                lyrics="[See album content]",
+                lyrics=album_content,
                 chords=kwargs.get("all_progressions", "Not provided"),
-                structure="[See album content]",
-                production_notes="[See album content]",
+                structure="As marked in the lyrics",
+                production_notes="Not provided",
             ),
             expected_output="Style coherence analysis with recommendations",
             agent=self.style_matcher,
@@ -311,7 +315,6 @@ class AlbumCrewManager:
             tasks=[lyrical_check, harmonic_check, narrative_check, style_check, final_review],
             process=Process.sequential,
             verbose=self.verbose,
-            memory=True,
             seed=self.seed,
         )
 
