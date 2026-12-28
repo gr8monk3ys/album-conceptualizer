@@ -73,7 +73,7 @@
     "hono": ">=4.11.7",
     "lodash": ">=4.17.23",
     "minimatch": ">=10.2.1",
-    "mysql2": ">=3.23.1",
+    "mysql2": ">=3.25.0",
     "nodemailer": "$nodemailer",
     "effect": "^3.22.1"
   }
