@@ -123,7 +123,7 @@ def test_collab_room_flow(monkeypatch):
         f"/api/v1/albums/{album_id}/experience/collab-rooms",
         json={
             "name": "Hook Lab",
-            "host_alias": "nataly",
+            "host_alias": "host-1",
             "focus": "chorus rewrites",
             "visibility": "team",
         },
@@ -151,7 +151,7 @@ def test_collab_room_flow(monkeypatch):
 
     snapshotted = client.post(
         f"/api/v1/albums/{album_id}/experience/collab-rooms/{room_id}/snapshots",
-        json={"alias": "nataly", "summary": "Locked hook v3 for track 1."},
+        json={"alias": "host-1", "summary": "Locked hook v3 for track 1."},
     )
     assert snapshotted.status_code == 200
     assert snapshotted.json()["snapshots"]
